@@ -1,0 +1,53 @@
+{
+    "name": "stijnhau/inactive-account-bundle",
+    "description": "Inactive accounts for Symfony apps: remembers when users were last active, warns the ones who stay away, and closes the account if they don't come back.",
+    "keywords": [
+        "symfony",
+        "bundle",
+        "inactive",
+        "account",
+        "gdpr",
+        "retention",
+        "doctrine"
+    ],
+    "homepage": "https://github.com/stijnhau/inactive-account-bundle",
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4",
+        "doctrine/doctrine-bundle": "^3.4",
+        "doctrine/orm": "^3.8",
+        "doctrine/persistence": "^4.0",
+        "psr/clock": "^1.0",
+        "psr/log": "^3.0",
+        "symfony/clock": "^8.1",
+        "symfony/config": "^8.1",
+        "symfony/dependency-injection": "^8.1",
+        "symfony/framework-bundle": "^8.1",
+        "symfony/http-kernel": "^8.1",
+        "symfony/security-core": "^8.1"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.4",
+        "symfony/messenger": "^8.1",
+        "symfony/yaml": "^8.1"
+    },
+    "suggest": {
+        "stijnhau/account-data-bundle": "To erase the personal data of an account that is closed",
+        "symfony/scheduler": "To run the cleanup every day"
+    },
+    "autoload": {
+        "psr-4": {
+            "Stijnhau\\InactiveAccountBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Stijnhau\\InactiveAccountBundle\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}
