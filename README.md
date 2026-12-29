@@ -38,9 +38,9 @@ final readonly class InactivePlayers implements InactiveAccountPolicyInterface
 {
     public function exempt(QueryBuilder $users, \DateTimeImmutable $now): void
     {
-        $users->andWhere('u.deletedAt IS NULL')
-            ->andWhere('u.bannedUntil IS NULL OR u.bannedUntil <= :now')
-            ->setParameter('now', $now);
+        UsualExemptions::apply($users, $now);
+        // and what is special about your app:
+        $users->andWhere('u.supporter = false');
     }
 
     public function warn(ActivityUserInterface $user, \DateTimeImmutable $deadline): void
@@ -60,6 +60,8 @@ final readonly class InactivePlayers implements InactiveAccountPolicyInterface
 - accounts that are closed already, or `close()` is called again on every run;
 - admins, if you don't want to lose one;
 - everyone who **can't sign in to stop it**, such as during a temporary ban. Their earlier warning is dropped, so they get a new one, and the full grace period, when the ban is over.
+
+`UsualExemptions::apply()` does all three, for a user with the fields `deletedAt`, `roles` (JSON), `bannedAt` and `bannedUntil`, as [stijnhau/account-data-bundle](https://github.com/stijnhau/account-data-bundle) and [stijnhau/moderation-bundle](https://github.com/stijnhau/moderation-bundle) have them. It leaves out `ROLE_ADMIN` unless you name another role, and not a permanent ban (`bannedAt` without `bannedUntil`): that account would be kept forever. With other fields, write the conditions yourself.
 
 To erase the personal data when closing an account, see [stijnhau/account-data-bundle](https://github.com/stijnhau/account-data-bundle).
 

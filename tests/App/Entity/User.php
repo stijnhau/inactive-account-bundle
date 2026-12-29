@@ -20,11 +20,18 @@ class User implements ActivityUserInterface, UserInterface
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column]
-    public bool $closed = false;
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $deletedAt = null;
 
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $bannedAt = null;
+
+    #[ORM\Column(nullable: true)]
+    public ?\DateTimeImmutable $bannedUntil = null;
+
+    /** @var list<string> */
     #[ORM\Column]
-    public bool $banned = false;
+    public array $roles = [];
 
     /** @param non-empty-string $name */
     public function __construct(#[ORM\Column] public string $name)
@@ -38,7 +45,7 @@ class User implements ActivityUserInterface, UserInterface
 
     public function getRoles(): array
     {
-        return ['ROLE_USER'];
+        return [...$this->roles, 'ROLE_USER'];
     }
 
     public function getUserIdentifier(): string
