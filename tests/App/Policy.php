@@ -9,6 +9,7 @@ use Doctrine\ORM\QueryBuilder;
 use Stijnhau\InactiveAccountBundle\InactiveAccountPolicyInterface;
 use Stijnhau\InactiveAccountBundle\Model\ActivityUserInterface;
 use Stijnhau\InactiveAccountBundle\Tests\App\Entity\User;
+use Stijnhau\InactiveAccountBundle\UsualExemptions;
 
 /** @implements InactiveAccountPolicyInterface<User> */
 final class Policy implements InactiveAccountPolicyInterface
@@ -25,7 +26,7 @@ final class Policy implements InactiveAccountPolicyInterface
 
     public function exempt(QueryBuilder $users, \DateTimeImmutable $now): void
     {
-        $users->andWhere('u.closed = false')->andWhere('u.banned = false');
+        UsualExemptions::apply($users, $now);
     }
 
     public function warn(ActivityUserInterface $user, \DateTimeImmutable $deadline): void
@@ -38,7 +39,7 @@ final class Policy implements InactiveAccountPolicyInterface
     {
         // In a transaction, as real ones are: failing closes the entity manager.
         $this->em->wrapInTransaction(function () use ($user): void {
-            $user->closed = true;
+            $user->deletedAt = new \DateTimeImmutable();
             $this->act('close', $user);
         });
         $this->log[] = 'close '.$user->name;

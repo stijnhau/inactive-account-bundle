@@ -63,11 +63,11 @@ final class InactiveAccountTest extends KernelTestCase
         $this->clock->modify('+6 days 23 hours');
         $this->user('Active', 0);
         $this->accounts->cleanUp();
-        self::assertFalse($this->find('Idle')->closed);
+        self::assertNull($this->find('Idle')->deletedAt);
 
         $this->clock->modify('+1 hour');
         self::assertSame(1, $this->accounts->cleanUp()->closed);
-        self::assertTrue($this->find('Idle')->closed);
+        self::assertNotNull($this->find('Idle')->deletedAt);
         self::assertSame(['warn Idle until 2026-02-07', 'close Idle'], $this->policy->log);
 
         self::assertSame(0, $this->accounts->cleanUp()->closed);
@@ -102,17 +102,30 @@ final class InactiveAccountTest extends KernelTestCase
     public function testExemptAccountsAreLeftAloneAndGetANewWarningLater(): void
     {
         $banned = $this->user('Banned', 60, warned: 30);
-        $banned->banned = true;
+        $banned->bannedAt = $this->clock->now()->modify('-30 days');
+        $banned->bannedUntil = $this->clock->now()->modify('+1 day');
         $this->em->flush();
 
         $this->accounts->cleanUp();
         self::assertSame([], $this->policy->log);
         self::assertNull($this->find('Banned')->getInactivityWarnedAt());
 
-        $this->find('Banned')->banned = false;
-        $this->em->flush();
+        $this->clock->modify('+1 day');
         $this->accounts->cleanUp();
-        self::assertSame(['warn Banned until 2026-02-07'], $this->policy->log);
+        self::assertSame(['warn Banned until 2026-02-08'], $this->policy->log);
+    }
+
+    public function testTheUsualExemptionsAreAdminsClosedAccountsAndTemporaryBans(): void
+    {
+        $this->user('Admin', 60)->roles = ['ROLE_EDITOR', 'ROLE_ADMIN'];
+        $this->user('Closed', 60)->deletedAt = $this->clock->now();
+        $this->user('Editor', 50)->roles = ['ROLE_EDITOR'];
+        // Never signs in again, so nothing to wait for.
+        $this->user('Banned for good', 40)->bannedAt = $this->clock->now();
+        $this->em->flush();
+
+        $this->accounts->cleanUp();
+        self::assertSame(['warn Editor until 2026-02-07', 'warn Banned for good until 2026-02-07'], $this->policy->log);
     }
 
     public function testARunHandlesTheLongestAwayFirstAndNoMoreThanABatch(): void
@@ -146,8 +159,8 @@ final class InactiveAccountTest extends KernelTestCase
 
         $result = $this->accounts->cleanUp();
         self::assertSame([1, 1], [$result->closed, $result->failed]);
-        self::assertFalse($this->find('Stuck')->closed);
-        self::assertTrue($this->find('Next')->closed);
+        self::assertNull($this->find('Stuck')->deletedAt);
+        self::assertNotNull($this->find('Next')->deletedAt);
     }
 
     public function testSomeoneWhoComesBackDuringTheRunIsKept(): void
@@ -157,7 +170,7 @@ final class InactiveAccountTest extends KernelTestCase
         $this->policy->during = fn () => $this->accounts->seen($second);
 
         self::assertSame(1, $this->accounts->cleanUp()->closed);
-        self::assertFalse($this->find('Second')->closed);
+        self::assertNull($this->find('Second')->deletedAt);
     }
 
     public function testAWarningForSomeoneWhoJustCameBackIsNotKept(): void
